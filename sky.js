@@ -1,7 +1,7 @@
 'use strict';
 
 const canvas = document.getElementById('sky');
-const ctx = canvas.getContext('2d');
+const skyCtx = canvas.getContext('2d');
 
 let W = 0, H = 0, code = 0, isNight = false, particles = [], flash = 0, lastFlash = 0;
 
@@ -9,7 +9,7 @@ function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = window.innerWidth * dpr;
   canvas.height = window.innerHeight * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  skyCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   W = window.innerWidth;
   H = window.innerHeight;
 }
@@ -46,7 +46,7 @@ function seedParticles() {
 }
 
 function skyGradient() {
-  const g = ctx.createLinearGradient(0, 0, 0, H);
+  const g = skyCtx.createLinearGradient(0, 0, 0, H);
   if (isNight) {
     g.addColorStop(0, '#070714');
     g.addColorStop(1, '#101030');
@@ -64,68 +64,68 @@ function drawSun() {
   if ((code !== 0 && code !== 1) || isNight) return;
   const cx = W - 80, cy = 80, r = 36, now = Date.now();
   // glow halo
-  const halo = ctx.createRadialGradient(cx, cy, r * 0.4, cx, cy, r * 2.2);
+  const halo = skyCtx.createRadialGradient(cx, cy, r * 0.4, cx, cy, r * 2.2);
   halo.addColorStop(0, 'rgba(255, 240, 160, 0.45)');
   halo.addColorStop(1, 'rgba(255, 200, 60, 0)');
-  ctx.beginPath();
-  ctx.arc(cx, cy, r * 2.2, 0, Math.PI * 2);
-  ctx.fillStyle = halo;
-  ctx.fill();
+  skyCtx.beginPath();
+  skyCtx.arc(cx, cy, r * 2.2, 0, Math.PI * 2);
+  skyCtx.fillStyle = halo;
+  skyCtx.fill();
   // sun disc
-  const disc = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  const disc = skyCtx.createRadialGradient(cx, cy, 0, cx, cy, r);
   disc.addColorStop(0, 'rgba(255, 255, 220, 1)');
   disc.addColorStop(1, 'rgba(255, 200, 60, 0.9)');
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fillStyle = disc;
-  ctx.fill();
+  skyCtx.beginPath();
+  skyCtx.arc(cx, cy, r, 0, Math.PI * 2);
+  skyCtx.fillStyle = disc;
+  skyCtx.fill();
   // soft rotating rays
   const angle = (now / 8000) * Math.PI * 2;
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.strokeStyle = 'rgba(255, 230, 100, 0.18)';
-  ctx.lineWidth = 3;
+  skyCtx.save();
+  skyCtx.translate(cx, cy);
+  skyCtx.strokeStyle = 'rgba(255, 230, 100, 0.18)';
+  skyCtx.lineWidth = 3;
   for (let i = 0; i < 8; i++) {
     const a = angle + (i * Math.PI) / 4;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * (r + 6), Math.sin(a) * (r + 6));
-    ctx.lineTo(Math.cos(a) * (r + 28), Math.sin(a) * (r + 28));
-    ctx.stroke();
+    skyCtx.beginPath();
+    skyCtx.moveTo(Math.cos(a) * (r + 6), Math.sin(a) * (r + 6));
+    skyCtx.lineTo(Math.cos(a) * (r + 28), Math.sin(a) * (r + 28));
+    skyCtx.stroke();
   }
-  ctx.restore();
+  skyCtx.restore();
 }
 
 function drawParticle(p) {
-  ctx.save();
+  skyCtx.save();
   if (p.kind === 'rain') {
-    ctx.strokeStyle = 'rgba(180, 200, 255, 0.5)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(p.x, p.y);
-    ctx.lineTo(p.x - 4, p.y + p.len);
-    ctx.stroke();
+    skyCtx.strokeStyle = 'rgba(180, 200, 255, 0.5)';
+    skyCtx.lineWidth = 1;
+    skyCtx.beginPath();
+    skyCtx.moveTo(p.x, p.y);
+    skyCtx.lineTo(p.x - 4, p.y + p.len);
+    skyCtx.stroke();
   } else if (p.kind === 'snow') {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-    ctx.fill();
+    skyCtx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+    skyCtx.beginPath();
+    skyCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    skyCtx.fill();
   } else if (p.kind === 'cloud' || p.kind === 'fog') {
-    const alpha = p.kind === 'fog' ? 0.06 : 0.12;
-    const blob = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+    const alpha = p.kind === 'fog' ? 0.10 : 0.20;
+    const blob = skyCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
     blob.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
     blob.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-    ctx.fillStyle = blob;
-    ctx.fill();
+    skyCtx.beginPath();
+    skyCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    skyCtx.fillStyle = blob;
+    skyCtx.fill();
   } else if (p.kind === 'star') {
     const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(Date.now() / 900 + p.x));
-    ctx.fillStyle = `rgba(255, 255, 255, ${twinkle})`;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-    ctx.fill();
+    skyCtx.fillStyle = `rgba(255, 255, 255, ${twinkle})`;
+    skyCtx.beginPath();
+    skyCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    skyCtx.fill();
   }
-  ctx.restore();
+  skyCtx.restore();
 }
 
 function stepParticle(p) {
@@ -145,15 +145,15 @@ function stepParticle(p) {
 }
 
 function frame(now) {
-  ctx.fillStyle = skyGradient();
-  ctx.fillRect(0, 0, W, H);
+  skyCtx.fillStyle = skyGradient();
+  skyCtx.fillRect(0, 0, W, H);
   if (code >= 95 && now - lastFlash > 4000 + Math.random() * 6000) {
     flash = 1;
     lastFlash = now;
   }
   if (flash > 0) {
-    ctx.fillStyle = `rgba(255, 255, 255, ${flash * 0.25})`;
-    ctx.fillRect(0, 0, W, H);
+    skyCtx.fillStyle = `rgba(255, 255, 255, ${flash * 0.25})`;
+    skyCtx.fillRect(0, 0, W, H);
     flash -= 0.08;
   }
   drawSun();

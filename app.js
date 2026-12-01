@@ -58,30 +58,30 @@ function effectiveGenre() {
 
 function updateUI() {
   $('city-name').textContent    = state.city;
-  $('country').textContent      = state.country;
-  $('temperature').textContent  = Math.round(state.tempC);
+  $('country-name').textContent = state.country;
+  $('temp-value').textContent   = Math.round(state.tempC);
   $('condition-text').textContent = conditionText(state.code);
-  $('wind').textContent         = state.windKmh;
-  $('humidity').textContent     = state.humidity;
-  $('wmo-code').textContent     = state.code;
+  $('wind-value').textContent   = state.windKmh;
+  $('humidity-value').textContent = state.humidity;
+  $('code-value').textContent   = state.code;
   $('fetch-time').textContent   = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const eg = effectiveGenre();
   $('genre-name').textContent   = eg.label;
   const nudgedBpm = Math.round(eg.bpm + Math.max(-6, Math.min(6, (state.tempC - 20) * 0.3)));
-  $('bpm').textContent          = nudgedBpm;
-  $('now-playing-city').textContent = state.city;
+  $('bpm-value').textContent    = nudgedBpm;
+  $('np-city').textContent      = state.city;
   document.querySelectorAll('#genre-map tr[data-code]').forEach(row => {
     const codes = row.dataset.code.split(',').map(Number);
     row.classList.toggle('active', codes.includes(state.code));
   });
-  $('error-card').classList.add('hidden');
+  $('error-card').hidden = true;
   const isNight = state.localHour < 6 || state.localHour >= 18;
   WeatherSky.setCondition(state.code, isNight);
 }
 
 async function loadCity(name) {
   try {
-    $('error-card').classList.add('hidden');
+    $('error-card').hidden = true;
     const place = await geocodeCity(name);
     const data  = await fetchWeather(place.latitude, place.longitude);
     state.city      = place.name;
@@ -106,7 +106,7 @@ async function loadCity(name) {
 function showError(message) {
   $('error-title').textContent   = 'Something went wrong';
   $('error-message').textContent = message;
-  $('error-card').classList.remove('hidden');
+  $('error-card').hidden = false;
 }
 
 function togglePlay() {
