@@ -113,12 +113,59 @@ function togglePlay() {
   if (!state.playing) {
     WeatherAudio.start(effectiveGenre());
     state.playing = true;
+    requestAnimationFrame(vizLoop);
     $('play-btn').textContent = '⏸ Pause';
   } else {
     WeatherAudio.stop();
     state.playing = false;
     $('play-btn').textContent = '▶ Play';
   }
+}
+
+const vizCanvas = document.getElementById('viz-canvas');
+const vizCtx = vizCanvas.getContext('2d');
+function resizeViz() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  vizCanvas.width = vizCanvas.clientWidth * dpr;
+  vizCanvas.height = vizCanvas.clientHeight * dpr;
+  vizCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resizeViz);
+resizeViz();
+const vizLevels = new Array(48).fill(0);
+
+function drawViz() {
+  if (!state.playing) {
+    vizCtx.clearRect(0, 0, vizCanvas.clientWidth, vizCanvas.clientHeight);
+    vizLevels.fill(0);
+    return;
+  }
+  const an = WeatherAudio.getAnalyser();
+  if (!an) {
+    vizCtx.clearRect(0, 0, vizCanvas.clientWidth, vizCanvas.clientHeight);
+    return;
+  }
+  const data = new Uint8Array(an.frequencyBinCount);
+  an.getByteFrequencyData(data);
+  const W = vizCanvas.clientWidth, H = vizCanvas.clientHeight, bars = 48, step = Math.floor(data.length / bars);
+  vizCtx.clearRect(0, 0, W, H);
+  const grad = vizCtx.createLinearGradient(0, 0, W, 0);
+  grad.addColorStop(0, '#22e6ff');
+  grad.addColorStop(1, '#ff3ea5');
+  vizCtx.fillStyle = grad;
+  for (let i = 0; i < bars; i++) {
+    const target = data[i * step] / 255;
+    if (target > vizLevels[i]) vizLevels[i] = target;
+    else vizLevels[i] *= 0.82;
+    const h = Math.max(2, vizLevels[i] * H);
+    const w = W / bars - 2;
+    vizCtx.fillRect(i * (W / bars) + 1, H - h, w, h);
+  }
+}
+
+function vizLoop() {
+  drawViz();
+  if (state.playing) requestAnimationFrame(vizLoop);
 }
 
 function init() {
