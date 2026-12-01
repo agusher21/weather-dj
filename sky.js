@@ -23,8 +23,16 @@ function makeParticle() {
     return { x: r() * W, y: r() * H, len: 12 + r() * 10, speed: 9 + r() * 6, kind: 'rain' };
   if (code >= 71 && code <= 77) // snow
     return { x: r() * W, y: r() * H, r: 1.5 + r() * 2.5, speed: 0.5 + r() * 1, drift: (r() - 0.5) * 0.8, kind: 'snow' };
-  if (code >= 2 && code <= 3)   // cloudy / overcast
-    return { x: r() * W, y: r() * H * 0.5, r: 40 + r() * 50, speed: 0.2 + r() * 0.4, kind: 'cloud' };
+  if (code >= 2 && code <= 3) {  // cloudy / overcast — puffy cluster, not a round blob
+    const rad = 40 + r() * 50;
+    const puffs = [
+      { dx: -0.95 * rad, dy:  0.12 * rad, pr: 0.55 * rad },
+      { dx: -0.35 * rad, dy: -0.28 * rad, pr: 0.72 * rad },
+      { dx:  0.30 * rad, dy: -0.12 * rad, pr: 0.66 * rad },
+      { dx:  0.90 * rad, dy:  0.14 * rad, pr: 0.50 * rad },
+    ];
+    return { x: r() * W, y: r() * H * 0.55, r: rad, speed: 0.2 + r() * 0.4, kind: 'cloud', puffs };
+  }
   if (code === 45 || code === 48) // fog
     return { x: r() * W, y: r() * H, r: 60 + r() * 60, speed: 0.1 + r() * 0.2, kind: 'fog' };
   if (code >= 95 && code <= 99) // thunderstorm — treat as rain for particles
@@ -109,8 +117,22 @@ function drawParticle(p) {
     skyCtx.beginPath();
     skyCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
     skyCtx.fill();
-  } else if (p.kind === 'cloud' || p.kind === 'fog') {
-    const alpha = p.kind === 'fog' ? 0.10 : 0.20;
+  } else if (p.kind === 'cloud') {
+    // puffy cumulus: overlapping circles merge into one cloud silhouette
+    skyCtx.fillStyle = 'rgba(235, 240, 255, 0.20)';
+    for (const pf of p.puffs) {
+      skyCtx.beginPath();
+      skyCtx.arc(p.x + pf.dx, p.y + pf.dy, pf.pr, 0, Math.PI * 2);
+      skyCtx.fill();
+    }
+    skyCtx.fillStyle = 'rgba(255, 255, 255, 0.10)';
+    for (const pf of p.puffs) {
+      skyCtx.beginPath();
+      skyCtx.arc(p.x + pf.dx, p.y + pf.dy, pf.pr * 0.7, 0, Math.PI * 2);
+      skyCtx.fill();
+    }
+  } else if (p.kind === 'fog') {
+    const alpha = 0.10;
     const blob = skyCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
     blob.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
     blob.addColorStop(1, 'rgba(255, 255, 255, 0)');
