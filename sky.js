@@ -31,7 +31,7 @@ function makeParticle() {
       { dx:  0.30 * rad, dy: -0.12 * rad, pr: 0.66 * rad },
       { dx:  0.90 * rad, dy:  0.14 * rad, pr: 0.50 * rad },
     ];
-    return { x: r() * W, y: r() * H * 0.55, r: rad, speed: 0.2 + r() * 0.4, kind: 'cloud', puffs };
+    return { x: r() * W, y: r() * H * 0.7, r: rad, speed: 0.2 + r() * 0.4, kind: 'cloud', puffs };
   }
   if (code === 45 || code === 48) // fog
     return { x: r() * W, y: r() * H, r: 60 + r() * 60, speed: 0.1 + r() * 0.2, kind: 'fog' };
@@ -47,7 +47,7 @@ function seedParticles() {
   if (code >= 95 && code <= 99)       count = 100; // thunderstorm rain
   else if (code >= 51 && code <= 67)  count = 120; // rain
   else if (code >= 71 && code <= 77)  count = 90;  // snow
-  else if (code >= 2  && code <= 3)   count = 8;   // cloud
+  else if (code >= 2  && code <= 3)   count = 12;  // cloud
   else if (code === 45 || code === 48) count = 10; // fog
   else                                 count = 60;  // clear — stars
   for (let i = 0; i < count; i++) particles.push(makeParticle());
@@ -118,19 +118,27 @@ function drawParticle(p) {
     skyCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
     skyCtx.fill();
   } else if (p.kind === 'cloud') {
-    // puffy cumulus: overlapping circles merge into one cloud silhouette
-    skyCtx.fillStyle = 'rgba(235, 240, 255, 0.20)';
+    // ONE merged silhouette: all puffs + flat base in a single path, filled
+    // once — no internal edges, so it reads as one cumulus, not discs
+    skyCtx.beginPath();
     for (const pf of p.puffs) {
-      skyCtx.beginPath();
+      skyCtx.moveTo(p.x + pf.dx + pf.pr, p.y + pf.dy);
       skyCtx.arc(p.x + pf.dx, p.y + pf.dy, pf.pr, 0, Math.PI * 2);
-      skyCtx.fill();
     }
-    skyCtx.fillStyle = 'rgba(255, 255, 255, 0.10)';
-    for (const pf of p.puffs) {
-      skyCtx.beginPath();
-      skyCtx.arc(p.x + pf.dx, p.y + pf.dy, pf.pr * 0.7, 0, Math.PI * 2);
-      skyCtx.fill();
-    }
+    const bx0 = p.x - 1.15 * p.r, bx1 = p.x + 1.15 * p.r;
+    const byTop = p.y + 0.22 * p.r, byBot = p.y + 0.77 * p.r;
+    skyCtx.moveTo(bx0, byTop);
+    skyCtx.lineTo(bx1, byTop);
+    skyCtx.lineTo(bx1, byBot);
+    skyCtx.lineTo(bx0, byBot);
+    skyCtx.closePath();
+    skyCtx.fillStyle = 'rgba(235, 240, 255, 0.30)';
+    skyCtx.fill();
+    // one soft top highlight, no per-disc outlines
+    skyCtx.beginPath();
+    skyCtx.ellipse(p.x - 0.1 * p.r, p.y - 0.18 * p.r, 0.9 * p.r, 0.32 * p.r, 0, 0, Math.PI * 2);
+    skyCtx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    skyCtx.fill();
   } else if (p.kind === 'fog') {
     const alpha = 0.10;
     const blob = skyCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
