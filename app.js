@@ -115,10 +115,12 @@ function togglePlay() {
     state.playing = true;
     requestAnimationFrame(vizLoop);
     $('play-btn').textContent = '⏸ Pause';
+    $('play-btn').setAttribute('aria-pressed', 'true');
   } else {
     WeatherAudio.stop();
     state.playing = false;
     $('play-btn').textContent = '▶ Play';
+    $('play-btn').setAttribute('aria-pressed', 'false');
   }
 }
 
@@ -201,6 +203,14 @@ function init() {
   });
 
   $('retry-btn').addEventListener('click', () => loadCity(state.city || 'Jakarta'));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space') return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON')) return;
+    e.preventDefault();
+    togglePlay();
+  });
 
   loadCity(urlCity || 'Jakarta');
 }

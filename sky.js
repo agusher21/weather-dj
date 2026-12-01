@@ -179,6 +179,7 @@ function frame(now) {
   skyCtx.fillRect(0, 0, W, H);
   if (code >= 95 && now - lastFlash > 4000 + Math.random() * 6000) {
     flash = 1;
+    if (typeof WeatherAudio !== 'undefined' && WeatherAudio.thunder) WeatherAudio.thunder();
     lastFlash = now;
   }
   if (flash > 0) {

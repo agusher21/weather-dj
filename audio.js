@@ -193,6 +193,20 @@ const WeatherAudio = {
     if (master) master.gain.value = muted ? 0 : volume;
     return muted;
   },
+  thunder() {
+    if (!ctx) return; // audio not started yet — stay silent, never throw
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer();
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 120;
+    const g = ctx.createGain();
+    const t = ctx.currentTime;
+    g.gain.setValueAtTime(0.6, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 2.5);
+    src.connect(lp); lp.connect(g); g.connect(master);
+    src.start(t); src.stop(t + 2.6);
+  },
   getAnalyser() { return analyser; },
 };
 
