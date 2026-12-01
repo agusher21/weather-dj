@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather DJ — the sky is the DJ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <h1>Weather DJ <span class="tagline">the sky is the DJ</span></h1>
+    <form id="search-form">
+      <label for="city-input">City</label>
+      <input id="city-input" type="text" placeholder="Type a city…" autocomplete="off">
+      <button id="search-btn" type="submit">Search</button>
+    </form>
+  </header>
+
+  <div class="chips" id="preset-chips">
+    <button class="chip" data-city="Jakarta">Jakarta</button>
+    <button class="chip" data-city="Tokyo">Tokyo</button>
+    <button class="chip" data-city="London">London</button>
+    <button class="chip" data-city="Reykjavik">Reykjavik</button>
+    <button class="chip" data-city="Dubai">Dubai</button>
+    <button class="chip" data-city="Sydney">Sydney</button>
+  </div>
+
+  <main class="stage">
+
+    <section class="card weather-card" id="weather-card" aria-live="polite">
+      <p class="live-badge" id="live-badge">&#9679; LIVE <span id="fetch-time"></span></p>
+      <h2 id="city-name">Pick a city</h2>
+      <p id="country-name"></p>
+      <p class="temp"><span id="temp-value">--</span><span class="temp-unit">&#176;C</span></p>
+      <p id="condition-text">Search a city to hear its weather.</p>
+      <dl class="weather-meta">
+        <div><dt>Wind</dt><dd id="wind-value">-- km/h</dd></div>
+        <div><dt>Humidity</dt><dd id="humidity-value">-- %</dd></div>
+        <div><dt>Condition code</dt><dd id="code-value">--</dd></div>
+      </dl>
+    </section>
+
+
+    <section class="card now-playing" id="now-playing">
+      <h2>Now Playing</h2>
+      <p class="genre-big" id="genre-name">&#8212;</p>
+      <p><span id="bpm-value">--</span> BPM &#183; <span id="np-city">&#8212;</span></p>
+      <p class="fine-print">Generated live in your browser. No samples, no recordings.</p>
+    </section>
+
+    <section class="card controls" id="controls">
+      <button id="play-btn" type="button" aria-label="Play or pause the music">&#9654; Play</button>
+      <label for="volume-slider">Volume</label>
+      <input id="volume-slider" type="range" min="0" max="100" value="70">
+      <button id="mute-btn" type="button" aria-label="Mute or unmute">&#128266; Sound on</button>
+      <label for="genre-select">Genre override</label>
+      <select id="genre-select">
+        <option value="auto">Auto (from weather)</option>
+        <option value="synthwave">Synthwave</option>
+        <option value="chillhop">Chillhop</option>
+        <option value="ambient">Ambient</option>
+        <option value="drone">Drone</option>
+        <option value="lofi">Lo-fi</option>
+        <option value="piano">Ambient piano</option>
+        <option value="dnb">Drum &amp; Bass</option>
+      </select>
+    </section>
+
+    <section class="card genre-map" id="genre-map">
+      <h2>How the sky picks the music</h2>
+      <table>
+        <thead>
+          <tr><th>Weather</th><th>Genre</th><th>BPM</th></tr>
+        </thead>
+        <tbody>
+          <tr data-code="0"><td>Clear sky</td><td>Synthwave</td><td>112</td></tr>
+          <tr data-code="1"><td>Cloudy</td><td>Chillhop</td><td>84</td></tr>
+          <tr data-code="3"><td>Overcast</td><td>Ambient</td><td>70</td></tr>
+          <tr data-code="45"><td>Fog</td><td>Drone</td><td>60</td></tr>
+          <tr data-code="51"><td>Drizzle &amp; Rain</td><td>Lo-fi</td><td>76</td></tr>
+          <tr data-code="61"><td>Snow</td><td>Ambient piano</td><td>66</td></tr>
+          <tr data-code="71"><td>Thunderstorm</td><td>Drum &amp; Bass</td><td>174</td></tr>
+          <tr data-code="95"><td>Thunderstorm</td><td>Drum &amp; Bass</td><td>174</td></tr>
+          <tr><td colspan="3">Temperature nudges the tempo ±6 BPM. Wind moves the filter.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="visualizer" id="visualizer" aria-hidden="true"><canvas id="viz-canvas"></canvas></div>
+
+    <section class="card error-card" id="error-card" hidden>
+      <h2 id="error-title">Something went wrong</h2>
+      <p id="error-message"></p>
+      <button id="retry-btn" type="button">Try again</button>
+    </section>
+
+  </main>
+
+  <footer class="fine-print">Weather data: Open-Meteo (free, no key). Music: synthesized live in your browser — no samples. Built with Kiro for Kiroween 2026.</footer>
+
+  <script src="audio.js"></script>
+  <script src="sky.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

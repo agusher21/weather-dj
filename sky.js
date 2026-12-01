@@ -1,0 +1,177 @@
+'use strict';
+
+const canvas = document.getElementById('sky');
+const ctx = canvas.getContext('2d');
+
+let W = 0, H = 0, code = 0, isNight = false, particles = [], flash = 0, lastFlash = 0;
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = window.innerWidth * dpr;
+  canvas.height = window.innerHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  W = window.innerWidth;
+  H = window.innerHeight;
+}
+
+window.addEventListener('resize', resize);
+resize();
+
+function makeParticle() {
+  const r = () => Math.random();
+  if (code >= 51 && code <= 67) // drizzle / rain
+    return { x: r() * W, y: r() * H, len: 12 + r() * 10, speed: 9 + r() * 6, kind: 'rain' };
+  if (code >= 71 && code <= 77) // snow
+    return { x: r() * W, y: r() * H, r: 1.5 + r() * 2.5, speed: 0.5 + r() * 1, drift: (r() - 0.5) * 0.8, kind: 'snow' };
+  if (code >= 2 && code <= 3)   // cloudy / overcast
+    return { x: r() * W, y: r() * H * 0.5, r: 40 + r() * 50, speed: 0.2 + r() * 0.4, kind: 'cloud' };
+  if (code === 45 || code === 48) // fog
+    return { x: r() * W, y: r() * H, r: 60 + r() * 60, speed: 0.1 + r() * 0.2, kind: 'fog' };
+  if (code >= 95 && code <= 99) // thunderstorm — treat as rain for particles
+    return { x: r() * W, y: r() * H, len: 12 + r() * 10, speed: 9 + r() * 6, kind: 'rain' };
+  // clear sky — stars only at night
+  return { x: r() * W, y: r() * H, r: 1 + r() * 1.5, speed: 0.1, kind: 'star' };
+}
+
+function seedParticles() {
+  particles = [];
+  let count = 0;
+  if (code >= 95 && code <= 99)       count = 100; // thunderstorm rain
+  else if (code >= 51 && code <= 67)  count = 120; // rain
+  else if (code >= 71 && code <= 77)  count = 90;  // snow
+  else if (code >= 2  && code <= 3)   count = 8;   // cloud
+  else if (code === 45 || code === 48) count = 10; // fog
+  else                                 count = 60;  // clear — stars
+  for (let i = 0; i < count; i++) particles.push(makeParticle());
+}
+
+function skyGradient() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  if (isNight) {
+    g.addColorStop(0, '#070714');
+    g.addColorStop(1, '#101030');
+  } else if (code >= 2 && code <= 3 || code === 45 || code === 48) {
+    g.addColorStop(0, '#232338');
+    g.addColorStop(1, '#3d3d5c');
+  } else {
+    g.addColorStop(0, '#1a2a6c');
+    g.addColorStop(1, '#4a90d9');
+  }
+  return g;
+}
+
+function drawSun() {
+  if ((code !== 0 && code !== 1) || isNight) return;
+  const cx = W - 80, cy = 80, r = 36, now = Date.now();
+  // glow halo
+  const halo = ctx.createRadialGradient(cx, cy, r * 0.4, cx, cy, r * 2.2);
+  halo.addColorStop(0, 'rgba(255, 240, 160, 0.45)');
+  halo.addColorStop(1, 'rgba(255, 200, 60, 0)');
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 2.2, 0, Math.PI * 2);
+  ctx.fillStyle = halo;
+  ctx.fill();
+  // sun disc
+  const disc = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  disc.addColorStop(0, 'rgba(255, 255, 220, 1)');
+  disc.addColorStop(1, 'rgba(255, 200, 60, 0.9)');
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = disc;
+  ctx.fill();
+  // soft rotating rays
+  const angle = (now / 8000) * Math.PI * 2;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = 'rgba(255, 230, 100, 0.18)';
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 8; i++) {
+    const a = angle + (i * Math.PI) / 4;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * (r + 6), Math.sin(a) * (r + 6));
+    ctx.lineTo(Math.cos(a) * (r + 28), Math.sin(a) * (r + 28));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawParticle(p) {
+  ctx.save();
+  if (p.kind === 'rain') {
+    ctx.strokeStyle = 'rgba(180, 200, 255, 0.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x - 4, p.y + p.len);
+    ctx.stroke();
+  } else if (p.kind === 'snow') {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (p.kind === 'cloud' || p.kind === 'fog') {
+    const alpha = p.kind === 'fog' ? 0.06 : 0.12;
+    const blob = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+    blob.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+    blob.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = blob;
+    ctx.fill();
+  } else if (p.kind === 'star') {
+    const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(Date.now() / 900 + p.x));
+    ctx.fillStyle = `rgba(255, 255, 255, ${twinkle})`;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function stepParticle(p) {
+  if (p.kind === 'rain') {
+    p.y += p.speed;
+    p.x -= 1;
+    if (p.y > H) { p.y = -p.len; p.x = Math.random() * W; }
+  } else if (p.kind === 'snow') {
+    p.y += p.speed;
+    p.x += Math.sin(Date.now() / 1000 + p.drift) * 0.4;
+    if (p.y > H) { p.y = -p.r; p.x = Math.random() * W; }
+  } else if (p.kind === 'cloud' || p.kind === 'fog') {
+    p.x += p.speed;
+    if (p.x > W + p.r) p.x = -p.r;
+  }
+  // stars don't move
+}
+
+function frame(now) {
+  ctx.fillStyle = skyGradient();
+  ctx.fillRect(0, 0, W, H);
+  if (code >= 95 && now - lastFlash > 4000 + Math.random() * 6000) {
+    flash = 1;
+    lastFlash = now;
+  }
+  if (flash > 0) {
+    ctx.fillStyle = `rgba(255, 255, 255, ${flash * 0.25})`;
+    ctx.fillRect(0, 0, W, H);
+    flash -= 0.08;
+  }
+  drawSun();
+  for (const p of particles) {
+    stepParticle(p);
+    drawParticle(p);
+  }
+  requestAnimationFrame(frame);
+}
+
+requestAnimationFrame(frame);
+
+const WeatherSky = {
+  setCondition(c, night) {
+    code = c;
+    isNight = night;
+    seedParticles();
+  }
+};
+
+window.WeatherSky = WeatherSky;
